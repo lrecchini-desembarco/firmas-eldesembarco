@@ -1,0 +1,67 @@
+# deploy.ps1
+# Sube el repo a GitHub y deja todo listo para activar GitHub Pages.
+#
+# USO:
+#   1) Crear un repo VACIO en https://github.com/new
+#      (nombre: firmas-eldesembarco, sin README / sin .gitignore / sin licencia)
+#   2) Copiar este archivo dentro de la carpeta del repo
+#   3) En PowerShell:
+#        cd C:\desarrollos\firmas-eldesembarco-repo
+#        powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Usuario TU-USUARIO
+
+param(
+  [Parameter(Mandatory = $true)][string]$Usuario,
+  [string]$Repo = "firmas-eldesembarco"
+)
+
+Set-Location -Path $PSScriptRoot
+
+Write-Host "Carpeta: $PSScriptRoot" -ForegroundColor DarkGray
+
+# git disponible?
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+  Write-Host "ERROR: Git no esta instalado o no esta en el PATH." -ForegroundColor Red
+  Write-Host "Instalalo desde https://git-scm.com/download/win y reabri PowerShell." -ForegroundColor Yellow
+  exit 1
+}
+
+# init (idempotente)
+if (-not (Test-Path ".git")) {
+  Write-Host "Inicializando repositorio git..." -ForegroundColor Cyan
+  git init | Out-Null
+}
+
+git add -A
+git commit -m "Generador de firmas de email - El Desembarco" 2>$null | Out-Null
+git branch -M main
+
+# remote
+$remoteUrl = "https://github.com/$Usuario/$Repo.git"
+$hasOrigin = (git remote) -contains "origin"
+if ($hasOrigin) {
+  git remote set-url origin $remoteUrl
+} else {
+  git remote add origin $remoteUrl
+}
+
+Write-Host ""
+Write-Host "Subiendo a $remoteUrl ..." -ForegroundColor Cyan
+Write-Host "(si te pide login, se abre la ventana de GitHub en el navegador)" -ForegroundColor DarkGray
+git push -u origin main
+
+if ($LASTEXITCODE -ne 0) {
+  Write-Host ""
+  Write-Host "El push fallo. Revisa que el repo exista y este VACIO en GitHub:" -ForegroundColor Red
+  Write-Host "  https://github.com/$Usuario/$Repo" -ForegroundColor Yellow
+  exit 1
+}
+
+Write-Host ""
+Write-Host "===================== LISTO =====================" -ForegroundColor Green
+Write-Host "Ahora activa GitHub Pages:" -ForegroundColor Green
+Write-Host "  https://github.com/$Usuario/$Repo/settings/pages"
+Write-Host "  Source: 'Deploy from a branch'  ->  Branch: main  /(root)  ->  Save"
+Write-Host ""
+Write-Host "En 1-2 minutos tu sitio queda online en:" -ForegroundColor Green
+Write-Host "  https://$Usuario.github.io/$Repo/" -ForegroundColor Cyan
+Write-Host "================================================="
