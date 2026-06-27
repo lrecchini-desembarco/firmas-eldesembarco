@@ -1,0 +1,8 @@
+# build / tooling local (no se publica)
+*.pyc
+__pycache__/
+_*.html
+_*.png
+qa_*.html
+qa_*.png
+export_*.html
